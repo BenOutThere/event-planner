@@ -16,6 +16,8 @@ import { Route as AuthenticatedDashboardRouteImport } from './routes/_authentica
 import { Route as AuthenticatedHelpRouteImport } from './routes/_authenticated/help'
 import { Route as AuthenticatedMyWorkRouteImport } from './routes/_authenticated/my-work'
 import { Route as AuthenticatedOperationsRouteImport } from './routes/_authenticated/operations'
+import { Route as ApiNotificationsRouteImport } from './routes/api/notifications'
+import { Route as ShareTokenRouteImport } from './routes/share.$token'
 import { Route as AuthenticatedAdminMoveImportRouteImport } from './routes/_authenticated/admin.move-import'
 import { Route as AuthenticatedAdminTemplatePreviewRouteImport } from './routes/_authenticated/admin.template-preview'
 import { Route as AuthenticatedAdminTemplatesRouteImport } from './routes/_authenticated/admin.templates'
@@ -57,6 +59,16 @@ const AuthenticatedOperationsRoute = AuthenticatedOperationsRouteImport.update({
   id: '/operations',
   path: '/operations',
   getParentRoute: () => AuthenticatedRoute,
+} as any)
+const ApiNotificationsRoute = ApiNotificationsRouteImport.update({
+  id: '/api/notifications',
+  path: '/api/notifications',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ShareTokenRoute = ShareTokenRouteImport.update({
+  id: '/share/$token',
+  path: '/share/$token',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAdminMoveImportRoute =
   AuthenticatedAdminMoveImportRouteImport.update({
@@ -105,6 +117,8 @@ export interface FileRoutesByFullPath {
   '/help': typeof AuthenticatedHelpRoute
   '/my-work': typeof AuthenticatedMyWorkRoute
   '/operations': typeof AuthenticatedOperationsRoute
+  '/api/notifications': typeof ApiNotificationsRoute
+  '/share/$token': typeof ShareTokenRoute
   '/admin/move-import': typeof AuthenticatedAdminMoveImportRoute
   '/admin/template-preview': typeof AuthenticatedAdminTemplatePreviewRoute
   '/admin/templates': typeof AuthenticatedAdminTemplatesRoute
@@ -120,6 +134,8 @@ export interface FileRoutesByTo {
   '/help': typeof AuthenticatedHelpRoute
   '/my-work': typeof AuthenticatedMyWorkRoute
   '/operations': typeof AuthenticatedOperationsRoute
+  '/api/notifications': typeof ApiNotificationsRoute
+  '/share/$token': typeof ShareTokenRoute
   '/admin/move-import': typeof AuthenticatedAdminMoveImportRoute
   '/admin/template-preview': typeof AuthenticatedAdminTemplatePreviewRoute
   '/admin/templates': typeof AuthenticatedAdminTemplatesRoute
@@ -137,6 +153,8 @@ export interface FileRoutesById {
   '/_authenticated/help': typeof AuthenticatedHelpRoute
   '/_authenticated/my-work': typeof AuthenticatedMyWorkRoute
   '/_authenticated/operations': typeof AuthenticatedOperationsRoute
+  '/api/notifications': typeof ApiNotificationsRoute
+  '/share/$token': typeof ShareTokenRoute
   '/_authenticated/admin/move-import': typeof AuthenticatedAdminMoveImportRoute
   '/_authenticated/admin/template-preview': typeof AuthenticatedAdminTemplatePreviewRoute
   '/_authenticated/admin/templates': typeof AuthenticatedAdminTemplatesRoute
@@ -154,6 +172,8 @@ export interface FileRouteTypes {
     | '/help'
     | '/my-work'
     | '/operations'
+    | '/api/notifications'
+    | '/share/$token'
     | '/admin/move-import'
     | '/admin/template-preview'
     | '/admin/templates'
@@ -169,6 +189,8 @@ export interface FileRouteTypes {
     | '/help'
     | '/my-work'
     | '/operations'
+    | '/api/notifications'
+    | '/share/$token'
     | '/admin/move-import'
     | '/admin/template-preview'
     | '/admin/templates'
@@ -185,6 +207,8 @@ export interface FileRouteTypes {
     | '/_authenticated/help'
     | '/_authenticated/my-work'
     | '/_authenticated/operations'
+    | '/api/notifications'
+    | '/share/$token'
     | '/_authenticated/admin/move-import'
     | '/_authenticated/admin/template-preview'
     | '/_authenticated/admin/templates'
@@ -197,6 +221,8 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
+  ApiNotificationsRoute: typeof ApiNotificationsRoute
+  ShareTokenRoute: typeof ShareTokenRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -249,6 +275,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/operations'
       preLoaderRoute: typeof AuthenticatedOperationsRouteImport
       parentRoute: typeof AuthenticatedRoute
+    }
+    '/api/notifications': {
+      id: '/api/notifications'
+      path: '/api/notifications'
+      fullPath: '/api/notifications'
+      preLoaderRoute: typeof ApiNotificationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/share/$token': {
+      id: '/share/$token'
+      path: '/share/$token'
+      fullPath: '/share/$token'
+      preLoaderRoute: typeof ShareTokenRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin/move-import': {
       id: '/_authenticated/admin/move-import'
@@ -340,6 +380,8 @@ const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
+  ApiNotificationsRoute: ApiNotificationsRoute,
+  ShareTokenRoute: ShareTokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

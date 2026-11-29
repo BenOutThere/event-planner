@@ -19,31 +19,43 @@ export type Database = {
           actual: number | null
           category: string | null
           created_at: string
-          estimated: number
+          estimated: number | null
           event_id: string
           id: string
+          kind: string
           label: string
           notes: string | null
+          sort_order: number
+          updated_at: string
+          updated_by: string | null
         }
         Insert: {
           actual?: number | null
           category?: string | null
           created_at?: string
-          estimated?: number
+          estimated?: number | null
           event_id: string
           id?: string
+          kind?: string
           label: string
           notes?: string | null
+          sort_order?: number
+          updated_at?: string
+          updated_by?: string | null
         }
         Update: {
           actual?: number | null
           category?: string | null
           created_at?: string
-          estimated?: number
+          estimated?: number | null
           event_id?: string
           id?: string
+          kind?: string
           label?: string
           notes?: string | null
+          sort_order?: number
+          updated_at?: string
+          updated_by?: string | null
         }
         Relationships: [
           {
@@ -1032,36 +1044,158 @@ export type Database = {
           },
         ]
       }
+      event_asset_links: {
+        Row: {
+          asset_event_id: string
+          event_id: string
+          linked_at: string
+          linked_by: string | null
+        }
+        Insert: {
+          asset_event_id: string
+          event_id: string
+          linked_at?: string
+          linked_by?: string | null
+        }
+        Update: {
+          asset_event_id?: string
+          event_id?: string
+          linked_at?: string
+          linked_by?: string | null
+        }
+        Relationships: []
+      }
+      event_finance: {
+        Row: {
+          budget_source_label: string | null
+          budget_source_url: string | null
+          event_id: string
+          restricted_to: string
+          ticketing_source_label: string | null
+          ticketing_source_url: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          budget_source_label?: string | null
+          budget_source_url?: string | null
+          event_id: string
+          restricted_to?: string
+          ticketing_source_label?: string | null
+          ticketing_source_url?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          budget_source_label?: string | null
+          budget_source_url?: string | null
+          event_id?: string
+          restricted_to?: string
+          ticketing_source_label?: string | null
+          ticketing_source_url?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_finance_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: true
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      event_share_links: {
+        Row: {
+          area_ids: string[] | null
+          created_at: string
+          created_by: string | null
+          created_by_name: string | null
+          event_id: string
+          expires_at: string
+          id: string
+          label: string
+          last_viewed_at: string | null
+          revoked_at: string | null
+          revoked_by: string | null
+          token_hash: string
+          view_count: number
+        }
+        Insert: {
+          area_ids?: string[] | null
+          created_at?: string
+          created_by?: string | null
+          created_by_name?: string | null
+          event_id: string
+          expires_at: string
+          id?: string
+          label: string
+          last_viewed_at?: string | null
+          revoked_at?: string | null
+          revoked_by?: string | null
+          token_hash: string
+          view_count?: number
+        }
+        Update: {
+          area_ids?: string[] | null
+          created_at?: string
+          created_by?: string | null
+          created_by_name?: string | null
+          event_id?: string
+          expires_at?: string
+          id?: string
+          label?: string
+          last_viewed_at?: string | null
+          revoked_at?: string | null
+          revoked_by?: string | null
+          token_hash?: string
+          view_count?: number
+        }
+        Relationships: []
+      }
       event_tickets: {
         Row: {
-          audience: string
+          audience: string | null
+          capacity: number | null
           created_at: string
           event_id: string
           id: string
           name: string
           notes: string | null
-          price: string | null
+          price: number | null
+          sold: number | null
           sort_order: number
+          updated_at: string
+          updated_by: string | null
         }
         Insert: {
-          audience?: string
+          audience?: string | null
+          capacity?: number | null
           created_at?: string
           event_id: string
           id?: string
           name: string
           notes?: string | null
-          price?: string | null
+          price?: number | null
+          sold?: number | null
           sort_order?: number
+          updated_at?: string
+          updated_by?: string | null
         }
         Update: {
-          audience?: string
+          audience?: string | null
+          capacity?: number | null
           created_at?: string
           event_id?: string
           id?: string
           name?: string
           notes?: string | null
-          price?: string | null
+          price?: number | null
+          sold?: number | null
           sort_order?: number
+          updated_at?: string
+          updated_by?: string | null
         }
         Relationships: [
           {
@@ -1210,6 +1344,75 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      notification_prefs: {
+        Row: {
+          email_instant: boolean
+          email_weekly: boolean
+          last_digest_at: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          email_instant?: boolean
+          email_weekly?: boolean
+          last_digest_at?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          email_instant?: boolean
+          email_weekly?: boolean
+          last_digest_at?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      notifications: {
+        Row: {
+          actor_name: string | null
+          area_id: string | null
+          body: string | null
+          created_at: string
+          dedupe_key: string
+          emailed_at: string | null
+          event_id: string
+          id: string
+          kind: string
+          read_at: string | null
+          title: string
+          user_id: string
+        }
+        Insert: {
+          actor_name?: string | null
+          area_id?: string | null
+          body?: string | null
+          created_at?: string
+          dedupe_key: string
+          emailed_at?: string | null
+          event_id: string
+          id?: string
+          kind: string
+          read_at?: string | null
+          title: string
+          user_id: string
+        }
+        Update: {
+          actor_name?: string | null
+          area_id?: string | null
+          body?: string | null
+          created_at?: string
+          dedupe_key?: string
+          emailed_at?: string | null
+          event_id?: string
+          id?: string
+          kind?: string
+          read_at?: string | null
+          title?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       ops_categories: {
         Row: {
@@ -1675,6 +1878,32 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      my_notifications: {
+        Args: { _limit?: number }
+        Returns: { id: string; kind: string; event_id: string; area_id: string | null; title: string; body: string | null; actor_name: string | null; created_at: string; read_at: string | null }[]
+      }
+      mark_notifications_read: { Args: { _ids?: string[] }; Returns: number }
+      queue_review_reminders: { Args: never; Returns: number }
+      digest_items: {
+        Args: { _user: string }
+        Returns: { event_id: string; event_name: string; area_id: string; area_title: string; reason: string; review_due: string | null }[]
+      }
+      asset_manager_events: {
+        Args: never
+        Returns: { id: string; name: string; venue: string | null; start_date: string | null; end_date: string | null; status: string; linked_event_id: string | null }[]
+      }
+      event_equipment: {
+        Args: { _event_id: string }
+        Returns: { asset_event_id: string; asset_event_name: string; item_id: string | null; item_name: string | null; inventory_code: string | null; category: string | null; quantity: number | null; status: string | null }[]
+      }
+      event_for_asset_event: { Args: { _asset_event_id: string }; Returns: string }
+      create_share_link: {
+        Args: { _event_id: string; _label: string; _days?: number; _area_ids?: string[] }
+        Returns: { id: string; token: string; expires_at: string }[]
+      }
+      revoke_share_link: { Args: { _id: string }; Returns: boolean }
+      shared_event: { Args: { _token: string }; Returns: Json }
+      my_finance_access: { Args: { _event_id: string }; Returns: string }
       copy_event: {
         Args: { _source: string; _name: string; _start: string; _end?: string; _areas?: string[] }
         Returns: string

@@ -46,6 +46,30 @@ def n_docs(p): return sum(visible(p, a) for a in (O, S, M))
 COMPLETED = f"update eventplanner.events set stage='completed' where id='{A}';"
 DIRECTORY = "insert into eventplanner.directory_contacts (name, organisation) values ('Sam Security', 'Acme Security');"
 ARCHIVED = COMPLETED + f" update eventplanner.events set stage='archived' where id='{A}';"
+BUDGET = (f"insert into eventplanner.budget_items (event_id, kind, label, estimated) values ('{A}', 'cost', 'Fencing', 1000), ('{B}', 'cost', 'Toilets', 500);"
+          f" insert into eventplanner.event_tickets (event_id, name, price, capacity, sold) values ('{A}', 'Adult', 45, 1000, 10);"
+          f" insert into eventplanner.event_finance (event_id, budget_source_url) values ('{A}', 'https://example.com/budget');")
+MANAGERS_BUDGET = BUDGET + f" update eventplanner.event_finance set restricted_to='managers' where event_id='{A}';"
+ASSIGN = (f"insert into eventplanner.event_area_meta (event_id, area_id, responsible_user_id) values ('{A}', '{O}', '{uid('External, view on A')}'),"
+          f" ('{A}', '{S}', '{uid('External, edit on A')}'), ('{A}', '{M}', '{uid('Member, manage on A')}');")
+ASSIGNED = {'External, view on A', 'Member, manage on A'}  # External, edit on A can't read the staff-only area, so isn't told
+REVIEWED = (f"insert into eventplanner.event_area_meta (event_id, area_id, responsible_user_id, reviewed_at) values ('{A}', '{O}', '{uid('Member, edit on A')}', now() - interval '1 day');"
+            f" update eventplanner.event_field_values set value_text='open secretword changed' where event_id='{A}' and section_id='{O}';")
+DUE = (f"insert into eventplanner.event_area_meta (event_id, area_id, responsible_user_id, review_due) values ('{A}', '{O}', '{uid('Member')}', current_date - 2), ('{A}', '{S}', '{uid('External, view on A')}', current_date + 1);"
+       f" set local role service_role; do $$ begin perform eventplanner.queue_review_reminders(); end $$; reset role;")
+AM = '40000000-0000-0000-0000-000000000001'
+ASSETS = ("insert into assetmanager.categories (id, name, slug, prefix) values ('40000000-0000-0000-0000-0000000000c1', 'Fencing', 'fencing', 'FEN');"
+          f" insert into assetmanager.events (id, name) values ('{AM}', 'Event A bump-in');"
+          " insert into assetmanager.locations (id, name) values ('40000000-0000-0000-0000-0000000000b1', 'Warehouse');"
+          " insert into assetmanager.inventory_items (id, inventory_code, name, category_id, current_location_id, storage_location_id) values ('40000000-0000-0000-0000-0000000000a1', 'FEN-001', 'Crowd barrier', '40000000-0000-0000-0000-0000000000c1', '40000000-0000-0000-0000-0000000000b1', '40000000-0000-0000-0000-0000000000b1');"
+          f" insert into assetmanager.event_items (event_id, item_id, quantity) values ('{AM}', '40000000-0000-0000-0000-0000000000a1', 40);")
+LINKED = ASSETS + f" insert into eventplanner.event_asset_links (event_id, asset_event_id) values ('{A}', '{AM}');"
+TOKEN = 'test-share-token-abcdefghijklmnop'
+SHARED = f"insert into eventplanner.event_share_links (id, event_id, token_hash, label, expires_at) values ('50000000-0000-0000-0000-000000000001', '{A}', encode(extensions.digest('{TOKEN}', 'sha256'), 'hex'), 'Supplier pack', now() + interval '30 days');"
+AS_ANON = "do $$ begin perform set_config('role', 'anon', true); end $$; "
+SHARED_SECRETS = f"select count(*) from jsonb_array_elements(eventplanner.shared_event('{TOKEN}')->'values') v where v->>'value_text' ilike '%secretword%'"
+FIN_READ_A = STAFF  # staff and managers of A; external stakeholders never
+FIN_EDIT_A = EDIT_A - EXT
 
 CHECKS = [
  # (group, label, sql, expected: set of people allowed, or function person -> expected count)
@@ -121,6 +145,51 @@ CHECKS = [
    lambda p: 1 if p in CREATORS & READ_A else 'blocked'),
  ('Copy', 'Copy keeps a per-event area restriction', f"do $$ begin perform set_config('t.copy', eventplanner.copy_event('{A}', 'Event A 2028', '2028-02-24')::text, true); end $$; select count(*) from eventplanner.event_area_meta where event_id = current_setting('t.copy')::uuid and area_id = '{O}' and restricted_to = 'managers'",
    lambda p: 1 if p in CREATORS & READ_A else 'blocked', f"insert into eventplanner.event_area_meta (event_id, area_id, restricted_to) values ('{A}', '{O}', 'managers');"),
+ ('Budget', 'See Event A budget lines', f"select count(*) from eventplanner.budget_items where event_id='{A}'", FIN_READ_A, BUDGET),
+ ('Budget', 'See Event A ticket tiers', f"select count(*) from eventplanner.event_tickets where event_id='{A}'", FIN_READ_A, BUDGET),
+ ('Budget', 'See Event A source links', f"select count(*) from eventplanner.event_finance where event_id='{A}'", FIN_READ_A, BUDGET),
+ ('Budget', 'See Event B budget lines', f"select count(*) from eventplanner.budget_items where event_id='{B}'", READ_B, BUDGET),
+ ('Budget', 'Add a budget line to A', f"insert into eventplanner.budget_items (event_id, label, estimated) values ('{A}', 'Security', 2000) returning 1", FIN_EDIT_A),
+ ('Budget', 'Change a budget line on A', f"update eventplanner.budget_items set actual=1200 where event_id='{A}' returning 1", FIN_EDIT_A, BUDGET),
+ ('Budget', 'Delete a budget line on A', f"delete from eventplanner.budget_items where event_id='{A}' returning 1", FIN_EDIT_A, BUDGET),
+ ('Budget', 'Add a ticket tier to A', f"insert into eventplanner.event_tickets (event_id, name, price) values ('{A}', 'Child', 20) returning 1", FIN_EDIT_A),
+ ('Budget', 'Change tickets sold on A', f"update eventplanner.event_tickets set sold=50 where event_id='{A}' returning 1", FIN_EDIT_A, BUDGET),
+ ('Budget', 'Change the budget spreadsheet link', f"update eventplanner.event_finance set budget_source_url='https://example.com/v2' where event_id='{A}' returning 1", FIN_EDIT_A, BUDGET),
+ ('Budget', 'Make A budget managers only', f"update eventplanner.event_finance set restricted_to='managers' where event_id='{A}' returning 1", MANAGE_A, BUDGET),
+ ('Budget', 'Managers only: see A budget lines', f"select count(*) from eventplanner.budget_items where event_id='{A}'", MANAGE_A, MANAGERS_BUDGET),
+ ('Budget', 'Managers only: see A ticket tiers', f"select count(*) from eventplanner.event_tickets where event_id='{A}'", MANAGE_A, MANAGERS_BUDGET),
+ ('Budget', 'Managers only: change a budget line', f"update eventplanner.budget_items set actual=1 where event_id='{A}' returning 1", MANAGE_A, MANAGERS_BUDGET),
+ ('Budget', 'Archived: add a budget line', f"insert into eventplanner.budget_items (event_id, label) values ('{A}', 'x') returning 1", NOBODY, ARCHIVED),
+ ('Budget', 'Archived: still see the budget', f"select count(*) from eventplanner.budget_items where event_id='{A}'", FIN_READ_A, BUDGET + ARCHIVED),
+ ('Budget', 'What the app shows for A', f"select eventplanner.my_finance_access('{A}')", lambda p: 'edit' if p in FIN_EDIT_A else 'read' if p in FIN_READ_A else 'none'),
+ ('Notify', 'Told when made responsible (only for areas they can read)', "select count(*) from eventplanner.my_notifications()", ASSIGNED, ASSIGN),
+ ('Notify', 'See only my own notifications', "select count(*) from eventplanner.notifications where user_id <> auth.uid()", lambda p: 0, ASSIGN),
+ ('Notify', 'Add a notification directly', f"insert into eventplanner.notifications (user_id, kind, event_id, title, dedupe_key) values (auth.uid(), 'assigned', '{A}', 'x', 'x') returning 1", NOBODY),
+ ('Notify', 'Mark all my notifications read', "select eventplanner.mark_notifications_read()", ASSIGNED, ASSIGN),
+ ('Notify', 'Told when a reviewed area changes', "select count(*) from eventplanner.my_notifications() where kind = 'changed_since_review'", {'Member, edit on A'}, REVIEWED),
+ ('Notify', 'Told about overdue and due reviews', "select count(*) from eventplanner.my_notifications() where kind in ('review_due','review_overdue')", {'Member'}, DUE),
+ ('Notify', 'Run the review reminders', "select eventplanner.queue_review_reminders()", lambda p: 'blocked'),
+ ('Notify', "Read someone's weekly digest", f"select count(*) from eventplanner.digest_items('{uid('Member')}')", lambda p: 'blocked', DUE),
+ ('Notify', 'Change my email settings', "insert into eventplanner.notification_prefs (user_id, email_weekly) values (auth.uid(), false) returning 1", ALL),
+ ('Notify', "Change someone else's email settings", f"insert into eventplanner.notification_prefs (user_id, email_weekly) values ('{uid('Lead')}', false) returning 1", {'Lead'}),
+ ('Apps', 'See Asset Manager jobs to link', "select count(*) from eventplanner.asset_manager_events()", STAFF, ASSETS),
+ ('Apps', 'Link Event A to its Asset Manager job', f"insert into eventplanner.event_asset_links (event_id, asset_event_id) values ('{A}', '{AM}') returning 1", MANAGE_A, ASSETS),
+ ('Apps', 'Remove the Asset Manager link', f"delete from eventplanner.event_asset_links where event_id='{A}' returning 1", MANAGE_A, LINKED),
+ ('Apps', 'See that Event A is linked', f"select count(*) from eventplanner.event_asset_links where event_id='{A}'", READ_A, LINKED),
+ ('Apps', "See Event A's equipment", f"select count(*) from eventplanner.event_equipment('{A}')", STAFF, LINKED),
+ ('Apps', 'Find the event from the Asset Manager job', f"select count(*) from (select eventplanner.event_for_asset_event('{AM}') x) t where x is not null", READ_A, LINKED),
+ ('Share', 'Make a share link for Event A', f"select count(*) from eventplanner.create_share_link('{A}', 'Supplier pack', 30)", lambda p: 1 if p in MANAGE_A else 'blocked'),
+ ('Share', "See Event A's share links", f"select count(*) from eventplanner.event_share_links where event_id='{A}'", MANAGE_A, SHARED),
+ ('Share', 'Turn off a share link', "select eventplanner.revoke_share_link('50000000-0000-0000-0000-000000000001')", lambda p: 't' if p in MANAGE_A else 'f', SHARED),
+ ('Share', 'Change a share link directly', "update eventplanner.event_share_links set expires_at = now() + interval '5 years' returning 1", NOBODY, SHARED),
+ ('Share', 'Link shows only the open area (signed in)', SHARED_SECRETS, lambda p: 1, SHARED),
+ ('Share', 'Link shows only the open area (not signed in)', AS_ANON + SHARED_SECRETS, lambda p: 1, SHARED),
+ ('Share', 'Link limited to staff and managers areas shows nothing', SHARED_SECRETS, lambda p: 0, SHARED + f" update eventplanner.event_share_links set area_ids = array['{S}','{M}']::uuid[];"),
+ ('Share', 'Turned-off link shows nothing', f"select count(*) from (select eventplanner.shared_event('{TOKEN}') x) t where x is not null", lambda p: 0, SHARED + " update eventplanner.event_share_links set revoked_at = now();"),
+ ('Share', 'Expired link shows nothing', f"select count(*) from (select eventplanner.shared_event('{TOKEN}') x) t where x is not null", lambda p: 0, SHARED + " update eventplanner.event_share_links set expires_at = now() - interval '1 minute';"),
+ ('Share', 'Archived event: link shows nothing', f"select count(*) from (select eventplanner.shared_event('{TOKEN}') x) t where x is not null", lambda p: 0, SHARED + ARCHIVED),
+ ('Share', 'Wrong secret shows nothing', "select count(*) from (select eventplanner.shared_event('test-share-token-wrongwrongwrong') x) t where x is not null", lambda p: 0, SHARED),
+ ('Share', 'Link never includes files', f"select count(*) from jsonb_array_elements(eventplanner.shared_event('{TOKEN}')->'values') v where v->>'kind' = 'files'", lambda p: 0, SHARED + f" insert into eventplanner.event_field_values (event_id, section_id, field_key, kind, value_links) values ('{A}', '{O}', 'docs', 'files', '[{{\"path\": \"x.pdf\"}}]');"),
  ('Copy', 'Copy needs a name and start date', f"do $$ begin perform eventplanner.copy_event('{A}', 'Untitled event', '2028-02-24'); end $$; select 1", lambda p: 'blocked'),
 ]
 

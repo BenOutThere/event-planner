@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
+import { NotificationBell } from "@/components/notification-bell";
 import { Button } from "@/components/ui/button";
 import { CONTROL_CENTRE_URL, goToControlCentreLogin } from "@/lib/control-centre";
 
@@ -49,6 +50,7 @@ function AuthLayout() {
           <header className="h-14 flex items-center gap-3 border-b bg-card px-4 sticky top-0 z-10">
             <SidebarTrigger />
             <div className="flex-1" />
+            <NotificationBell />
           </header>
           <main className="flex-1 overflow-auto">
             <Outlet />

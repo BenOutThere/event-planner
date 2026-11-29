@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import {
   Home, Search, BookOpen, FolderOpen, Clock, Users, Layers, Pencil, Save, Table as TableIcon, LayoutTemplate,
-  HelpCircle, LifeBuoy, Rocket, Download, ArrowRight, ListTodo, Lock, ClipboardList, Archive,
+  HelpCircle, LifeBuoy, Rocket, Download, ArrowRight, ListTodo, Lock, ClipboardList, Archive, Wallet, Bell, Share2,
 } from "lucide-react";
 import { ACCESS_INFO, GLOBAL_ROLE_INFO } from "@/lib/access";
 
@@ -26,8 +26,11 @@ const sections = [
   { id: "search", label: "Search", icon: Search },
   { id: "reading", label: "Reading and editing", icon: BookOpen },
   { id: "docs", label: "Documents & links", icon: FolderOpen },
+  { id: "budget", label: "Budget & tickets", icon: Wallet },
+  { id: "brief", label: "Event brief & sharing", icon: Share2 },
   { id: "ops", label: "Operations plans", icon: ClipboardList },
   { id: "currency", label: "Ownership & reviews", icon: Clock },
+  { id: "notify", label: "Notifications", icon: Bell },
   { id: "status", label: "Event status & archiving", icon: Archive },
   { id: "attention", label: "To do and readiness", icon: ListTodo },
   { id: "tables", label: "Tables", icon: TableIcon },
@@ -85,7 +88,8 @@ function HelpPage() {
               <li>Quick access to the <strong>Event program</strong>, <strong>Master schedule</strong>, <strong>Site information</strong> and <strong>Documents &amp; links</strong>. Missing items say so plainly, e.g. “Master schedule not added”, with an <em>Add</em> button for editors.</li>
               <li><strong>Key contacts</strong> from the contact and team tables, with tap-to-call and email.</li>
               <li><strong>Recent changes</strong>: what changed, when and by whom.</li>
-              <li><strong>Other OTG workspaces</strong>: links to this event's work in other OTG apps (added by people who manage the event).</li>
+              <li><strong>Other OTG workspaces</strong>: links to this event's work in other apps, such as its Asana task board or Oztix ticketing (added by people who manage the event). Each link says what kind of app it opens. Underneath is the event's <strong>shared event ID</strong>, the number every OTG app uses for this event, with a <em>Copy</em> button.</li>
+              <li><strong>Equipment (Asset Manager)</strong> (OTG staff): people who manage the event choose <em>Link a job</em> to connect the event to its Asset Manager job (the closest match by name and date is suggested). The equipment booked for that job is then listed here with its status. It's read-only: equipment is still booked and moved in Asset Manager.</li>
             </ul>
             <p>The Event Overview fields are still a normal section you can open and edit.</p>
           </Section>
@@ -129,6 +133,30 @@ function HelpPage() {
             </ul>
           </Section>
 
+          <Section id="budget" icon={Wallet} title="Budget & tickets">
+            <p>Each event has a <strong>Budget &amp; tickets</strong> page in its menu, with the figures in Australian dollars.</p>
+            <ul>
+              <li><strong>Budget</strong> — income and cost lines, each with a category, an item, an estimate, an actual and notes. Variance (actual minus estimate) is worked out for you, and costs over their estimate are shown in red.</li>
+              <li><strong>Ticket tiers</strong> — each tier's name, audience, price, capacity and tickets sold. Remaining tickets, revenue and a sell-out total are worked out for you. A tier with more sold than its capacity is flagged.</li>
+              <li>The totals at the top show income, costs, the net result and tickets sold, with the estimates alongside. A blank actual counts as nothing spent yet.</li>
+              <li><strong>Source spreadsheets</strong> — keep the link to the Smartsheet, Excel or Google Sheet the numbers come from, so anyone can check them against the original.</li>
+              <li><strong>Download CSV</strong> gives you the budget or the ticket tiers as a spreadsheet file for reports.</li>
+              <li>To change a figure, click it, type, and press Enter or click away. Escape puts the saved value back. Each line saves on its own, with the same <em>Saving / Saved / Couldn't save</em> messages as the rest of the event. If someone else changed the same line, you choose <em>Use theirs</em> or <em>Keep mine</em>.</li>
+            </ul>
+            <p><strong>Who can see it</strong>: OTG staff and people who manage the event. External stakeholders never see it, even with edit access. People who manage the event can make it <em>Event managers and admins</em> only. People who can edit the event, and can see the budget, can change it. Archived events are read-only.</p>
+          </Section>
+
+          <Section id="brief" icon={Share2} title="Event brief & sharing">
+            <p>In an event's ⋯ menu, choose <strong>Event brief: download or share…</strong>. The brief is the event's saved information, area by area, with empty fields left out and superseded documents removed.</p>
+            <ul>
+              <li><strong>Download Word</strong> makes a .docx file. <strong>Save as PDF</strong> opens the brief in a new tab with your browser's print window: choose “Save as PDF”. Pick which areas to include first.</li>
+              <li>Staff-only and managers-only areas you can see are marked with a lock and left unticked. If you tick them, you're reminded to only send the file to people allowed to see them.</li>
+              <li><strong>Share a read-only link</strong> (people who manage the event): makes a web link anyone can open without signing in, for example a contractor or council officer. Say who it's for, pick the areas and when it expires (7, 30 or 90 days). Copy the link straight away: it can't be shown again.</li>
+              <li>A shared link never shows staff-only or managers-only areas, files, the budget, history or anything else, even if you chose those areas. It stops working when it expires, when you press <em>Turn off</em>, or when the event is archived.</li>
+              <li>The list of links shows who each was for, when it expires, and how many times it's been opened.</li>
+            </ul>
+          </Section>
+
           <Section id="ops" icon={ClipboardList} title="Operations plans">
             <p>All operations plans live in <strong>Operations plans</strong> in the main menu: each event's overall operations plan and the company-wide SOPs that apply to every event.</p>
             <h3 className="font-semibold text-sm pt-1">Finding a plan</h3>
@@ -162,6 +190,17 @@ function HelpPage() {
               <li><strong>Change history</strong> (⋯ menu) lists recent changes; quick edits by the same person are grouped.</li>
               <li>Event status, readiness, planning coverage and review status are separate — none changes the others.</li>
             </ul>
+          </Section>
+
+          <Section id="notify" icon={Bell} title="Notifications">
+            <p>The <strong>bell</strong> at the top right of every page tells you when:</p>
+            <ul>
+              <li>someone makes you <strong>responsible</strong> for an area of an event,</li>
+              <li>an area you're responsible for is <strong>due for review</strong> in the next 7 days, or <strong>overdue</strong>,</li>
+              <li>someone else <strong>changes an area after it was reviewed</strong> (once per review, so you aren't told about every keystroke).</li>
+            </ul>
+            <p>Click a notification to go straight to that area. A dot marks unread ones; <em>Mark all read</em> clears them. You're never told about an area you can't read, and nothing is sent for archived events.</p>
+            <p><strong>Emails</strong> — new notifications are also emailed to you within about 15 minutes, grouped into one email (skipped if you've already seen them in the bell). Every Monday morning you get a <strong>weekly summary</strong> of the areas you're responsible for that need review, plus the week's notifications. Turn either off with the bell's <em>Email settings</em>.</p>
           </Section>
 
           <Section id="status" icon={Archive} title="Event status & archiving">

@@ -17,7 +17,7 @@ import {
 import {
   ArrowLeft, CalendarDays, ChevronsUpDown, MapPin, MoreHorizontal, Search, Info, Link2, Settings2, Trash2, Users, X,
   Loader2, AlertTriangle, CheckCircle2, RotateCw, Eye, Check, Archive, ArchiveRestore, Lightbulb, UserCog,
-  LayoutList, CopyPlus,
+  LayoutList, CopyPlus, FileText,
 } from "lucide-react";
 import { toast } from "sonner";
 import { VARIANTS, variantLabel, type Variant } from "@/lib/variants";
@@ -27,6 +27,7 @@ import { formatAuRange } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { useWorkspace } from "./context";
 import { CopyEventDialog } from "./copy-event-dialog";
+import { BriefDialog } from "./brief-dialog";
 import { useAuth } from "@/hooks/use-auth";
 import { AccessDialog } from "./access-dialog";
 import { PersonPicker, type PersonValue } from "@/components/fields/person-picker";
@@ -161,6 +162,7 @@ export function EventHeader({
   const [confirmArchive, setConfirmArchive] = useState(false);
   const [leadOpen, setLeadOpen] = useState(false);
   const [copyOpen, setCopyOpen] = useState(false);
+  const [briefOpen, setBriefOpen] = useState(false);
   const auth = useAuth();
   const canCreate = auth.isAdmin || auth.roles.includes("lead") || auth.roles.includes("member");
   const [dismissedPrompt, setDismissedPrompt] = useState<string | null>(null);
@@ -264,6 +266,7 @@ export function EventHeader({
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-64">
                 <DropdownMenuItem onSelect={copyEventLink}><Link2 className="size-4" /> Copy link to event</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setBriefOpen(true)}><FileText className="size-4" /> Event brief: download or share…</DropdownMenuItem>
                 {canCreate && !asStakeholder && (
                   <DropdownMenuItem onSelect={() => setCopyOpen(true)}><CopyPlus className="size-4" /> Copy to a new event…</DropdownMenuItem>
                 )}
@@ -345,6 +348,7 @@ export function EventHeader({
       {accessOpen && <AccessDialog open={accessOpen} onOpenChange={setAccessOpen} />}
       {leadOpen && <LeadDialog open={leadOpen} onOpenChange={setLeadOpen} />}
       <CopyEventDialog source={event} open={copyOpen} onOpenChange={setCopyOpen} />
+      {briefOpen && <BriefDialog open={briefOpen} onOpenChange={setBriefOpen} />}
 
       <AlertDialog open={confirmArchive} onOpenChange={setConfirmArchive}>
         <AlertDialogContent>
