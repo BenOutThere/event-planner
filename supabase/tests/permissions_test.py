@@ -50,6 +50,13 @@ BUDGET = (f"insert into eventplanner.budget_items (event_id, kind, label, estima
           f" insert into eventplanner.event_tickets (event_id, name, price, capacity, sold) values ('{A}', 'Adult', 45, 1000, 10);"
           f" insert into eventplanner.event_finance (event_id, budget_source_url) values ('{A}', 'https://example.com/budget');")
 MANAGERS_BUDGET = BUDGET + f" update eventplanner.event_finance set restricted_to='managers' where event_id='{A}';"
+ASSIGN = (f"insert into eventplanner.event_area_meta (event_id, area_id, responsible_user_id) values ('{A}', '{O}', '{uid('External, view on A')}'),"
+          f" ('{A}', '{S}', '{uid('External, edit on A')}'), ('{A}', '{M}', '{uid('Member, manage on A')}');")
+ASSIGNED = {'External, view on A', 'Member, manage on A'}  # External, edit on A can't read the staff-only area, so isn't told
+REVIEWED = (f"insert into eventplanner.event_area_meta (event_id, area_id, responsible_user_id, reviewed_at) values ('{A}', '{O}', '{uid('Member, edit on A')}', now() - interval '1 day');"
+            f" update eventplanner.event_field_values set value_text='open secretword changed' where event_id='{A}' and section_id='{O}';")
+DUE = (f"insert into eventplanner.event_area_meta (event_id, area_id, responsible_user_id, review_due) values ('{A}', '{O}', '{uid('Member')}', current_date - 2), ('{A}', '{S}', '{uid('External, view on A')}', current_date + 1);"
+       f" set local role service_role; do $$ begin perform eventplanner.queue_review_reminders(); end $$; reset role;")
 FIN_READ_A = STAFF  # staff and managers of A; external stakeholders never
 FIN_EDIT_A = EDIT_A - EXT
 
@@ -144,6 +151,16 @@ CHECKS = [
  ('Budget', 'Archived: add a budget line', f"insert into eventplanner.budget_items (event_id, label) values ('{A}', 'x') returning 1", NOBODY, ARCHIVED),
  ('Budget', 'Archived: still see the budget', f"select count(*) from eventplanner.budget_items where event_id='{A}'", FIN_READ_A, BUDGET + ARCHIVED),
  ('Budget', 'What the app shows for A', f"select eventplanner.my_finance_access('{A}')", lambda p: 'edit' if p in FIN_EDIT_A else 'read' if p in FIN_READ_A else 'none'),
+ ('Notify', 'Told when made responsible (only for areas they can read)', "select count(*) from eventplanner.my_notifications()", ASSIGNED, ASSIGN),
+ ('Notify', 'See only my own notifications', "select count(*) from eventplanner.notifications where user_id <> auth.uid()", lambda p: 0, ASSIGN),
+ ('Notify', 'Add a notification directly', f"insert into eventplanner.notifications (user_id, kind, event_id, title, dedupe_key) values (auth.uid(), 'assigned', '{A}', 'x', 'x') returning 1", NOBODY),
+ ('Notify', 'Mark all my notifications read', "select eventplanner.mark_notifications_read()", ASSIGNED, ASSIGN),
+ ('Notify', 'Told when a reviewed area changes', "select count(*) from eventplanner.my_notifications() where kind = 'changed_since_review'", {'Member, edit on A'}, REVIEWED),
+ ('Notify', 'Told about overdue and due reviews', "select count(*) from eventplanner.my_notifications() where kind in ('review_due','review_overdue')", {'Member'}, DUE),
+ ('Notify', 'Run the review reminders', "select eventplanner.queue_review_reminders()", lambda p: 'blocked'),
+ ('Notify', "Read someone's weekly digest", f"select count(*) from eventplanner.digest_items('{uid('Member')}')", lambda p: 'blocked', DUE),
+ ('Notify', 'Change my email settings', "insert into eventplanner.notification_prefs (user_id, email_weekly) values (auth.uid(), false) returning 1", ALL),
+ ('Notify', "Change someone else's email settings", f"insert into eventplanner.notification_prefs (user_id, email_weekly) values ('{uid('Lead')}', false) returning 1", {'Lead'}),
  ('Copy', 'Copy needs a name and start date', f"do $$ begin perform eventplanner.copy_event('{A}', 'Untitled event', '2028-02-24'); end $$; select 1", lambda p: 'blocked'),
 ]
 

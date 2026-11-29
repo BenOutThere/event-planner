@@ -1276,6 +1276,75 @@ export type Database = {
           },
         ]
       }
+      notification_prefs: {
+        Row: {
+          email_instant: boolean
+          email_weekly: boolean
+          last_digest_at: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          email_instant?: boolean
+          email_weekly?: boolean
+          last_digest_at?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          email_instant?: boolean
+          email_weekly?: boolean
+          last_digest_at?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      notifications: {
+        Row: {
+          actor_name: string | null
+          area_id: string | null
+          body: string | null
+          created_at: string
+          dedupe_key: string
+          emailed_at: string | null
+          event_id: string
+          id: string
+          kind: string
+          read_at: string | null
+          title: string
+          user_id: string
+        }
+        Insert: {
+          actor_name?: string | null
+          area_id?: string | null
+          body?: string | null
+          created_at?: string
+          dedupe_key: string
+          emailed_at?: string | null
+          event_id: string
+          id?: string
+          kind: string
+          read_at?: string | null
+          title: string
+          user_id: string
+        }
+        Update: {
+          actor_name?: string | null
+          area_id?: string | null
+          body?: string | null
+          created_at?: string
+          dedupe_key?: string
+          emailed_at?: string | null
+          event_id?: string
+          id?: string
+          kind?: string
+          read_at?: string | null
+          title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       ops_categories: {
         Row: {
           is_main: boolean
@@ -1740,6 +1809,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      my_notifications: {
+        Args: { _limit?: number }
+        Returns: { id: string; kind: string; event_id: string; area_id: string | null; title: string; body: string | null; actor_name: string | null; created_at: string; read_at: string | null }[]
+      }
+      mark_notifications_read: { Args: { _ids?: string[] }; Returns: number }
+      queue_review_reminders: { Args: never; Returns: number }
+      digest_items: {
+        Args: { _user: string }
+        Returns: { event_id: string; event_name: string; area_id: string; area_title: string; reason: string; review_due: string | null }[]
+      }
       my_finance_access: { Args: { _event_id: string }; Returns: string }
       copy_event: {
         Args: { _source: string; _name: string; _start: string; _end?: string; _areas?: string[] }

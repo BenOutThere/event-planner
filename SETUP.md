@@ -40,7 +40,10 @@ You already have every account you need from the Control Centre move.
    - The four `SUPABASE` values are **the same as the Control Centre's** (Supabase → Project Settings → API).
    - `SUPABASE_SERVICE_ROLE_KEY`: the same secret key as the Control Centre's.
    - `ANTHROPIC_API_KEY`: the same Claude key as the Control Centre's.
-   - Leave `ASK_MODEL` and `VITE_CONTROL_CENTRE_URL` out.
+   - `RESEND_API_KEY`: the same email key as the Control Centre's (for notification emails).
+   - `NOTIFICATIONS_TOKEN`: any long random string. You'll paste the same string into
+     `supabase/schedules/r23_notifications_schedule.sql` after switch-over.
+   - Leave `ASK_MODEL`, `EMAIL_FROM`, `SITE_URL` and `VITE_CONTROL_CENTRE_URL` out.
    - Tip: click into a box and clear it before pasting, so a value never ends up pasted twice.
 3. Click **Deploy**.
 

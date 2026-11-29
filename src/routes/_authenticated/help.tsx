@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import {
   Home, Search, BookOpen, FolderOpen, Clock, Users, Layers, Pencil, Save, Table as TableIcon, LayoutTemplate,
-  HelpCircle, LifeBuoy, Rocket, Download, ArrowRight, ListTodo, Lock, ClipboardList, Archive, Wallet,
+  HelpCircle, LifeBuoy, Rocket, Download, ArrowRight, ListTodo, Lock, ClipboardList, Archive, Wallet, Bell,
 } from "lucide-react";
 import { ACCESS_INFO, GLOBAL_ROLE_INFO } from "@/lib/access";
 
@@ -29,6 +29,7 @@ const sections = [
   { id: "budget", label: "Budget & tickets", icon: Wallet },
   { id: "ops", label: "Operations plans", icon: ClipboardList },
   { id: "currency", label: "Ownership & reviews", icon: Clock },
+  { id: "notify", label: "Notifications", icon: Bell },
   { id: "status", label: "Event status & archiving", icon: Archive },
   { id: "attention", label: "To do and readiness", icon: ListTodo },
   { id: "tables", label: "Tables", icon: TableIcon },
@@ -176,6 +177,17 @@ function HelpPage() {
               <li><strong>Change history</strong> (⋯ menu) lists recent changes; quick edits by the same person are grouped.</li>
               <li>Event status, readiness, planning coverage and review status are separate — none changes the others.</li>
             </ul>
+          </Section>
+
+          <Section id="notify" icon={Bell} title="Notifications">
+            <p>The <strong>bell</strong> at the top right of every page tells you when:</p>
+            <ul>
+              <li>someone makes you <strong>responsible</strong> for an area of an event,</li>
+              <li>an area you're responsible for is <strong>due for review</strong> in the next 7 days, or <strong>overdue</strong>,</li>
+              <li>someone else <strong>changes an area after it was reviewed</strong> (once per review, so you aren't told about every keystroke).</li>
+            </ul>
+            <p>Click a notification to go straight to that area. A dot marks unread ones; <em>Mark all read</em> clears them. You're never told about an area you can't read, and nothing is sent for archived events.</p>
+            <p><strong>Emails</strong> — new notifications are also emailed to you within about 15 minutes, grouped into one email (skipped if you've already seen them in the bell). Every Monday morning you get a <strong>weekly summary</strong> of the areas you're responsible for that need review, plus the week's notifications. Turn either off with the bell's <em>Email settings</em>.</p>
           </Section>
 
           <Section id="status" icon={Archive} title="Event status & archiving">
