@@ -46,6 +46,12 @@ def n_docs(p): return sum(visible(p, a) for a in (O, S, M))
 COMPLETED = f"update eventplanner.events set stage='completed' where id='{A}';"
 DIRECTORY = "insert into eventplanner.directory_contacts (name, organisation) values ('Sam Security', 'Acme Security');"
 ARCHIVED = COMPLETED + f" update eventplanner.events set stage='archived' where id='{A}';"
+BUDGET = (f"insert into eventplanner.budget_items (event_id, kind, label, estimated) values ('{A}', 'cost', 'Fencing', 1000), ('{B}', 'cost', 'Toilets', 500);"
+          f" insert into eventplanner.event_tickets (event_id, name, price, capacity, sold) values ('{A}', 'Adult', 45, 1000, 10);"
+          f" insert into eventplanner.event_finance (event_id, budget_source_url) values ('{A}', 'https://example.com/budget');")
+MANAGERS_BUDGET = BUDGET + f" update eventplanner.event_finance set restricted_to='managers' where event_id='{A}';"
+FIN_READ_A = STAFF  # staff and managers of A; external stakeholders never
+FIN_EDIT_A = EDIT_A - EXT
 
 CHECKS = [
  # (group, label, sql, expected: set of people allowed, or function person -> expected count)
@@ -121,6 +127,23 @@ CHECKS = [
    lambda p: 1 if p in CREATORS & READ_A else 'blocked'),
  ('Copy', 'Copy keeps a per-event area restriction', f"do $$ begin perform set_config('t.copy', eventplanner.copy_event('{A}', 'Event A 2028', '2028-02-24')::text, true); end $$; select count(*) from eventplanner.event_area_meta where event_id = current_setting('t.copy')::uuid and area_id = '{O}' and restricted_to = 'managers'",
    lambda p: 1 if p in CREATORS & READ_A else 'blocked', f"insert into eventplanner.event_area_meta (event_id, area_id, restricted_to) values ('{A}', '{O}', 'managers');"),
+ ('Budget', 'See Event A budget lines', f"select count(*) from eventplanner.budget_items where event_id='{A}'", FIN_READ_A, BUDGET),
+ ('Budget', 'See Event A ticket tiers', f"select count(*) from eventplanner.event_tickets where event_id='{A}'", FIN_READ_A, BUDGET),
+ ('Budget', 'See Event A source links', f"select count(*) from eventplanner.event_finance where event_id='{A}'", FIN_READ_A, BUDGET),
+ ('Budget', 'See Event B budget lines', f"select count(*) from eventplanner.budget_items where event_id='{B}'", READ_B, BUDGET),
+ ('Budget', 'Add a budget line to A', f"insert into eventplanner.budget_items (event_id, label, estimated) values ('{A}', 'Security', 2000) returning 1", FIN_EDIT_A),
+ ('Budget', 'Change a budget line on A', f"update eventplanner.budget_items set actual=1200 where event_id='{A}' returning 1", FIN_EDIT_A, BUDGET),
+ ('Budget', 'Delete a budget line on A', f"delete from eventplanner.budget_items where event_id='{A}' returning 1", FIN_EDIT_A, BUDGET),
+ ('Budget', 'Add a ticket tier to A', f"insert into eventplanner.event_tickets (event_id, name, price) values ('{A}', 'Child', 20) returning 1", FIN_EDIT_A),
+ ('Budget', 'Change tickets sold on A', f"update eventplanner.event_tickets set sold=50 where event_id='{A}' returning 1", FIN_EDIT_A, BUDGET),
+ ('Budget', 'Change the budget spreadsheet link', f"update eventplanner.event_finance set budget_source_url='https://example.com/v2' where event_id='{A}' returning 1", FIN_EDIT_A, BUDGET),
+ ('Budget', 'Make A budget managers only', f"update eventplanner.event_finance set restricted_to='managers' where event_id='{A}' returning 1", MANAGE_A, BUDGET),
+ ('Budget', 'Managers only: see A budget lines', f"select count(*) from eventplanner.budget_items where event_id='{A}'", MANAGE_A, MANAGERS_BUDGET),
+ ('Budget', 'Managers only: see A ticket tiers', f"select count(*) from eventplanner.event_tickets where event_id='{A}'", MANAGE_A, MANAGERS_BUDGET),
+ ('Budget', 'Managers only: change a budget line', f"update eventplanner.budget_items set actual=1 where event_id='{A}' returning 1", MANAGE_A, MANAGERS_BUDGET),
+ ('Budget', 'Archived: add a budget line', f"insert into eventplanner.budget_items (event_id, label) values ('{A}', 'x') returning 1", NOBODY, ARCHIVED),
+ ('Budget', 'Archived: still see the budget', f"select count(*) from eventplanner.budget_items where event_id='{A}'", FIN_READ_A, BUDGET + ARCHIVED),
+ ('Budget', 'What the app shows for A', f"select eventplanner.my_finance_access('{A}')", lambda p: 'edit' if p in FIN_EDIT_A else 'read' if p in FIN_READ_A else 'none'),
  ('Copy', 'Copy needs a name and start date', f"do $$ begin perform eventplanner.copy_event('{A}', 'Untitled event', '2028-02-24'); end $$; select 1", lambda p: 'blocked'),
 ]
 

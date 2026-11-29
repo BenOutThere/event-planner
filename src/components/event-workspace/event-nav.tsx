@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Home, FolderOpen, ListTodo, Lock, Clock, ClipboardList, ChevronDown } from "lucide-react";
+import { Home, FolderOpen, ListTodo, Lock, Clock, ClipboardList, ChevronDown, Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { areaFields, type StructArea } from "@/lib/event-structure";
 import { coverageOf } from "@/lib/coverage";
@@ -15,6 +15,7 @@ export function currentSectionLabel(view: WorkspaceView, active: StructArea | nu
   if (view === "documents") return "Documents & links";
   if (view === "ops") return "Operations plan";
   if (view === "attention") return "To do";
+  if (view === "budget") return "Budget & tickets";
   if (view === "area") return active?.title ?? "Section";
   return "Event Home";
 }
@@ -90,6 +91,13 @@ export function EventNav() {
             <span className={cn("text-[11px] tabular-nums", view === "documents" ? "text-primary-foreground/80" : "text-muted-foreground")}>{docs}</span>
           </NavButton>
         </li>
+        {w.financeAccess !== "none" && (
+          <li>
+            <NavButton active={view === "budget"} onClick={() => go({ view: "budget", area: undefined, field: undefined, q: undefined, edit: undefined })}>
+              <Wallet className="size-4 shrink-0" aria-hidden /> <span className="flex-1">Budget &amp; tickets</span>
+            </NavButton>
+          </li>
+        )}
         {canEdit && (
           <li>
             <NavButton active={view === "attention"} onClick={() => go({ view: "attention", area: undefined, field: undefined, q: undefined, edit: undefined })}>

@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import {
   Home, Search, BookOpen, FolderOpen, Clock, Users, Layers, Pencil, Save, Table as TableIcon, LayoutTemplate,
-  HelpCircle, LifeBuoy, Rocket, Download, ArrowRight, ListTodo, Lock, ClipboardList, Archive,
+  HelpCircle, LifeBuoy, Rocket, Download, ArrowRight, ListTodo, Lock, ClipboardList, Archive, Wallet,
 } from "lucide-react";
 import { ACCESS_INFO, GLOBAL_ROLE_INFO } from "@/lib/access";
 
@@ -26,6 +26,7 @@ const sections = [
   { id: "search", label: "Search", icon: Search },
   { id: "reading", label: "Reading and editing", icon: BookOpen },
   { id: "docs", label: "Documents & links", icon: FolderOpen },
+  { id: "budget", label: "Budget & tickets", icon: Wallet },
   { id: "ops", label: "Operations plans", icon: ClipboardList },
   { id: "currency", label: "Ownership & reviews", icon: Clock },
   { id: "status", label: "Event status & archiving", icon: Archive },
@@ -127,6 +128,19 @@ function HelpPage() {
               <li>Each file shows whether its contents are searchable, with <em>Make contents searchable</em> or <em>Re-index</em> for editors.</li>
               <li><strong>Pin to Event Home</strong> keeps an important document on the Event Home.</li>
             </ul>
+          </Section>
+
+          <Section id="budget" icon={Wallet} title="Budget & tickets">
+            <p>Each event has a <strong>Budget &amp; tickets</strong> page in its menu, with the figures in Australian dollars.</p>
+            <ul>
+              <li><strong>Budget</strong> — income and cost lines, each with a category, an item, an estimate, an actual and notes. Variance (actual minus estimate) is worked out for you, and costs over their estimate are shown in red.</li>
+              <li><strong>Ticket tiers</strong> — each tier's name, audience, price, capacity and tickets sold. Remaining tickets, revenue and a sell-out total are worked out for you. A tier with more sold than its capacity is flagged.</li>
+              <li>The totals at the top show income, costs, the net result and tickets sold, with the estimates alongside. A blank actual counts as nothing spent yet.</li>
+              <li><strong>Source spreadsheets</strong> — keep the link to the Smartsheet, Excel or Google Sheet the numbers come from, so anyone can check them against the original.</li>
+              <li><strong>Download CSV</strong> gives you the budget or the ticket tiers as a spreadsheet file for reports.</li>
+              <li>To change a figure, click it, type, and press Enter or click away. Escape puts the saved value back. Each line saves on its own, with the same <em>Saving / Saved / Couldn't save</em> messages as the rest of the event. If someone else changed the same line, you choose <em>Use theirs</em> or <em>Keep mine</em>.</li>
+            </ul>
+            <p><strong>Who can see it</strong>: OTG staff and people who manage the event. External stakeholders never see it, even with edit access. People who manage the event can make it <em>Event managers and admins</em> only. People who can edit the event, and can see the budget, can change it. Archived events are read-only.</p>
           </Section>
 
           <Section id="ops" icon={ClipboardList} title="Operations plans">

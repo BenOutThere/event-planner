@@ -29,6 +29,8 @@ import { AreaPanel } from "./area-panel";
 import { DocumentsView } from "./documents-view";
 import { SearchView } from "./search-view";
 import { AttentionView } from "./attention-view";
+import { BudgetView } from "./budget-view";
+import { useFinanceAccess } from "@/hooks/use-finance";
 import { StructureDialog } from "./structure-dialog";
 import { AreaSettingsDialog } from "./area-settings-dialog";
 
@@ -106,6 +108,8 @@ function WorkspaceInner(props: WorkspaceProps) {
   const canManage = props.canManageEvent && !asStakeholder && !archived;
   const canRestore = props.canManageEvent && !asStakeholder && archived;
   const isAdmin = props.isAdmin && !asStakeholder;
+  const financeQ = useFinanceAccess(eventId, !preview);
+  const financeAccess = asStakeholder || preview ? "none" : financeQ.data ?? "none";
 
   // The main app menu stays however the person left it (R16).
 
@@ -171,7 +175,7 @@ function WorkspaceInner(props: WorkspaceProps) {
   }, [onSearchChange]);
 
   const ctx: WorkspaceCtx = {
-    eventId, event, preview, areas, getValue, canEdit, canManage, archived, canRestore, isAdmin, asStakeholder,
+    eventId, event, preview, areas, getValue, canEdit, canManage, archived, canRestore, isAdmin, asStakeholder, financeAccess,
     userId: props.userId,
     userName: (props.userId && profiles.get(props.userId)) || (user?.user_metadata as any)?.display_name || user?.email || "Someone",
     today: toDateOnly(new Date()),
@@ -261,6 +265,7 @@ function WorkspaceInner(props: WorkspaceProps) {
               : view === "documents" ? <DocumentsView />
                
                 : view === "attention" ? <AttentionView />
+                : view === "budget" && financeAccess !== "none" ? <BudgetView access={financeAccess} />
                   : view === "area" && active ? <AreaPanel area={active} highlight={highlight} />
                     : view === "area" ? (
                       <div className="rounded-xl border bg-card p-8 text-center text-sm text-muted-foreground">

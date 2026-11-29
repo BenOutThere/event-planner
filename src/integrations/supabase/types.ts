@@ -19,31 +19,43 @@ export type Database = {
           actual: number | null
           category: string | null
           created_at: string
-          estimated: number
+          estimated: number | null
           event_id: string
           id: string
+          kind: string
           label: string
           notes: string | null
+          sort_order: number
+          updated_at: string
+          updated_by: string | null
         }
         Insert: {
           actual?: number | null
           category?: string | null
           created_at?: string
-          estimated?: number
+          estimated?: number | null
           event_id: string
           id?: string
+          kind?: string
           label: string
           notes?: string | null
+          sort_order?: number
+          updated_at?: string
+          updated_by?: string | null
         }
         Update: {
           actual?: number | null
           category?: string | null
           created_at?: string
-          estimated?: number
+          estimated?: number | null
           event_id?: string
           id?: string
+          kind?: string
           label?: string
           notes?: string | null
+          sort_order?: number
+          updated_at?: string
+          updated_by?: string | null
         }
         Relationships: [
           {
@@ -1032,36 +1044,89 @@ export type Database = {
           },
         ]
       }
+      event_finance: {
+        Row: {
+          budget_source_label: string | null
+          budget_source_url: string | null
+          event_id: string
+          restricted_to: string
+          ticketing_source_label: string | null
+          ticketing_source_url: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          budget_source_label?: string | null
+          budget_source_url?: string | null
+          event_id: string
+          restricted_to?: string
+          ticketing_source_label?: string | null
+          ticketing_source_url?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          budget_source_label?: string | null
+          budget_source_url?: string | null
+          event_id?: string
+          restricted_to?: string
+          ticketing_source_label?: string | null
+          ticketing_source_url?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_finance_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: true
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       event_tickets: {
         Row: {
-          audience: string
+          audience: string | null
+          capacity: number | null
           created_at: string
           event_id: string
           id: string
           name: string
           notes: string | null
-          price: string | null
+          price: number | null
+          sold: number | null
           sort_order: number
+          updated_at: string
+          updated_by: string | null
         }
         Insert: {
-          audience?: string
+          audience?: string | null
+          capacity?: number | null
           created_at?: string
           event_id: string
           id?: string
           name: string
           notes?: string | null
-          price?: string | null
+          price?: number | null
+          sold?: number | null
           sort_order?: number
+          updated_at?: string
+          updated_by?: string | null
         }
         Update: {
-          audience?: string
+          audience?: string | null
+          capacity?: number | null
           created_at?: string
           event_id?: string
           id?: string
           name?: string
           notes?: string | null
-          price?: string | null
+          price?: number | null
+          sold?: number | null
           sort_order?: number
+          updated_at?: string
+          updated_by?: string | null
         }
         Relationships: [
           {
@@ -1675,6 +1740,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      my_finance_access: { Args: { _event_id: string }; Returns: string }
       copy_event: {
         Args: { _source: string; _name: string; _start: string; _end?: string; _areas?: string[] }
         Returns: string

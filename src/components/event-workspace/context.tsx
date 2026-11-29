@@ -4,10 +4,10 @@ import type { AreaMeta } from "@/lib/currency";
 import type { AreaPermission } from "@/hooks/use-event-access";
 import type { EventStage } from "@/lib/event-status";
 
-export type WorkspaceView = "home" | "area" | "documents" | "search" | "attention" | "ops";
+export type WorkspaceView = "home" | "area" | "documents" | "search" | "attention" | "ops" | "budget";
 
 export type WorkspaceSearch = {
-  view?: "home" | "documents" | "search" | "attention" | "ops";
+  view?: "home" | "documents" | "search" | "attention" | "ops" | "budget";
   area?: string;
   field?: string;
   row?: number;
@@ -28,7 +28,7 @@ export function parseWorkspaceSearch(s: Record<string, unknown>): WorkspaceSearc
   const view = str(s.view);
   const row = typeof s.row === "number" ? s.row : typeof s.row === "string" && /^\d+$/.test(s.row) ? Number(s.row) : undefined;
   return {
-    view: view && ["home", "documents", "search", "attention", "ops"].includes(view) ? (view as WorkspaceSearch["view"]) : undefined,
+    view: view && ["home", "documents", "search", "attention", "ops", "budget"].includes(view) ? (view as WorkspaceSearch["view"]) : undefined,
     area: str(s.area),
     field: str(s.field),
     row,
@@ -77,6 +77,8 @@ export type WorkspaceCtx = {
   canRestore: boolean;
   isAdmin: boolean;
   asStakeholder: boolean;
+  /** Budget & tickets (R22): what this person can do with them. */
+  financeAccess: "edit" | "read" | "none";
   userId: string | null;
   userName: string;
   today: string;
