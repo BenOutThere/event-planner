@@ -1106,6 +1106,54 @@ export type Database = {
           },
         ]
       }
+      event_share_links: {
+        Row: {
+          area_ids: string[] | null
+          created_at: string
+          created_by: string | null
+          created_by_name: string | null
+          event_id: string
+          expires_at: string
+          id: string
+          label: string
+          last_viewed_at: string | null
+          revoked_at: string | null
+          revoked_by: string | null
+          token_hash: string
+          view_count: number
+        }
+        Insert: {
+          area_ids?: string[] | null
+          created_at?: string
+          created_by?: string | null
+          created_by_name?: string | null
+          event_id: string
+          expires_at: string
+          id?: string
+          label: string
+          last_viewed_at?: string | null
+          revoked_at?: string | null
+          revoked_by?: string | null
+          token_hash: string
+          view_count?: number
+        }
+        Update: {
+          area_ids?: string[] | null
+          created_at?: string
+          created_by?: string | null
+          created_by_name?: string | null
+          event_id?: string
+          expires_at?: string
+          id?: string
+          label?: string
+          last_viewed_at?: string | null
+          revoked_at?: string | null
+          revoked_by?: string | null
+          token_hash?: string
+          view_count?: number
+        }
+        Relationships: []
+      }
       event_tickets: {
         Row: {
           audience: string | null
@@ -1849,6 +1897,12 @@ export type Database = {
         Returns: { asset_event_id: string; asset_event_name: string; item_id: string | null; item_name: string | null; inventory_code: string | null; category: string | null; quantity: number | null; status: string | null }[]
       }
       event_for_asset_event: { Args: { _asset_event_id: string }; Returns: string }
+      create_share_link: {
+        Args: { _event_id: string; _label: string; _days?: number; _area_ids?: string[] }
+        Returns: { id: string; token: string; expires_at: string }[]
+      }
+      revoke_share_link: { Args: { _id: string }; Returns: boolean }
+      shared_event: { Args: { _token: string }; Returns: Json }
       my_finance_access: { Args: { _event_id: string }; Returns: string }
       copy_event: {
         Args: { _source: string; _name: string; _start: string; _end?: string; _areas?: string[] }

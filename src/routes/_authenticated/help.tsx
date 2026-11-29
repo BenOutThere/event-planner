@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import {
   Home, Search, BookOpen, FolderOpen, Clock, Users, Layers, Pencil, Save, Table as TableIcon, LayoutTemplate,
-  HelpCircle, LifeBuoy, Rocket, Download, ArrowRight, ListTodo, Lock, ClipboardList, Archive, Wallet, Bell,
+  HelpCircle, LifeBuoy, Rocket, Download, ArrowRight, ListTodo, Lock, ClipboardList, Archive, Wallet, Bell, Share2,
 } from "lucide-react";
 import { ACCESS_INFO, GLOBAL_ROLE_INFO } from "@/lib/access";
 
@@ -27,6 +27,7 @@ const sections = [
   { id: "reading", label: "Reading and editing", icon: BookOpen },
   { id: "docs", label: "Documents & links", icon: FolderOpen },
   { id: "budget", label: "Budget & tickets", icon: Wallet },
+  { id: "brief", label: "Event brief & sharing", icon: Share2 },
   { id: "ops", label: "Operations plans", icon: ClipboardList },
   { id: "currency", label: "Ownership & reviews", icon: Clock },
   { id: "notify", label: "Notifications", icon: Bell },
@@ -143,6 +144,17 @@ function HelpPage() {
               <li>To change a figure, click it, type, and press Enter or click away. Escape puts the saved value back. Each line saves on its own, with the same <em>Saving / Saved / Couldn't save</em> messages as the rest of the event. If someone else changed the same line, you choose <em>Use theirs</em> or <em>Keep mine</em>.</li>
             </ul>
             <p><strong>Who can see it</strong>: OTG staff and people who manage the event. External stakeholders never see it, even with edit access. People who manage the event can make it <em>Event managers and admins</em> only. People who can edit the event, and can see the budget, can change it. Archived events are read-only.</p>
+          </Section>
+
+          <Section id="brief" icon={Share2} title="Event brief & sharing">
+            <p>In an event's ⋯ menu, choose <strong>Event brief: download or share…</strong>. The brief is the event's saved information, area by area, with empty fields left out and superseded documents removed.</p>
+            <ul>
+              <li><strong>Download Word</strong> makes a .docx file. <strong>Save as PDF</strong> opens the brief in a new tab with your browser's print window: choose “Save as PDF”. Pick which areas to include first.</li>
+              <li>Staff-only and managers-only areas you can see are marked with a lock and left unticked. If you tick them, you're reminded to only send the file to people allowed to see them.</li>
+              <li><strong>Share a read-only link</strong> (people who manage the event): makes a web link anyone can open without signing in, for example a contractor or council officer. Say who it's for, pick the areas and when it expires (7, 30 or 90 days). Copy the link straight away: it can't be shown again.</li>
+              <li>A shared link never shows staff-only or managers-only areas, files, the budget, history or anything else, even if you chose those areas. It stops working when it expires, when you press <em>Turn off</em>, or when the event is archived.</li>
+              <li>The list of links shows who each was for, when it expires, and how many times it's been opened.</li>
+            </ul>
           </Section>
 
           <Section id="ops" icon={ClipboardList} title="Operations plans">

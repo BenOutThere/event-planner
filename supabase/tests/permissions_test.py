@@ -64,6 +64,10 @@ ASSETS = ("insert into assetmanager.categories (id, name, slug, prefix) values (
           " insert into assetmanager.inventory_items (id, inventory_code, name, category_id, current_location_id, storage_location_id) values ('40000000-0000-0000-0000-0000000000a1', 'FEN-001', 'Crowd barrier', '40000000-0000-0000-0000-0000000000c1', '40000000-0000-0000-0000-0000000000b1', '40000000-0000-0000-0000-0000000000b1');"
           f" insert into assetmanager.event_items (event_id, item_id, quantity) values ('{AM}', '40000000-0000-0000-0000-0000000000a1', 40);")
 LINKED = ASSETS + f" insert into eventplanner.event_asset_links (event_id, asset_event_id) values ('{A}', '{AM}');"
+TOKEN = 'test-share-token-abcdefghijklmnop'
+SHARED = f"insert into eventplanner.event_share_links (id, event_id, token_hash, label, expires_at) values ('50000000-0000-0000-0000-000000000001', '{A}', encode(extensions.digest('{TOKEN}', 'sha256'), 'hex'), 'Supplier pack', now() + interval '30 days');"
+AS_ANON = "do $$ begin perform set_config('role', 'anon', true); end $$; "
+SHARED_SECRETS = f"select count(*) from jsonb_array_elements(eventplanner.shared_event('{TOKEN}')->'values') v where v->>'value_text' ilike '%secretword%'"
 FIN_READ_A = STAFF  # staff and managers of A; external stakeholders never
 FIN_EDIT_A = EDIT_A - EXT
 
@@ -174,6 +178,18 @@ CHECKS = [
  ('Apps', 'See that Event A is linked', f"select count(*) from eventplanner.event_asset_links where event_id='{A}'", READ_A, LINKED),
  ('Apps', "See Event A's equipment", f"select count(*) from eventplanner.event_equipment('{A}')", STAFF, LINKED),
  ('Apps', 'Find the event from the Asset Manager job', f"select count(*) from (select eventplanner.event_for_asset_event('{AM}') x) t where x is not null", READ_A, LINKED),
+ ('Share', 'Make a share link for Event A', f"select count(*) from eventplanner.create_share_link('{A}', 'Supplier pack', 30)", lambda p: 1 if p in MANAGE_A else 'blocked'),
+ ('Share', "See Event A's share links", f"select count(*) from eventplanner.event_share_links where event_id='{A}'", MANAGE_A, SHARED),
+ ('Share', 'Turn off a share link', "select eventplanner.revoke_share_link('50000000-0000-0000-0000-000000000001')", lambda p: 't' if p in MANAGE_A else 'f', SHARED),
+ ('Share', 'Change a share link directly', "update eventplanner.event_share_links set expires_at = now() + interval '5 years' returning 1", NOBODY, SHARED),
+ ('Share', 'Link shows only the open area (signed in)', SHARED_SECRETS, lambda p: 1, SHARED),
+ ('Share', 'Link shows only the open area (not signed in)', AS_ANON + SHARED_SECRETS, lambda p: 1, SHARED),
+ ('Share', 'Link limited to staff and managers areas shows nothing', SHARED_SECRETS, lambda p: 0, SHARED + f" update eventplanner.event_share_links set area_ids = array['{S}','{M}']::uuid[];"),
+ ('Share', 'Turned-off link shows nothing', f"select count(*) from (select eventplanner.shared_event('{TOKEN}') x) t where x is not null", lambda p: 0, SHARED + " update eventplanner.event_share_links set revoked_at = now();"),
+ ('Share', 'Expired link shows nothing', f"select count(*) from (select eventplanner.shared_event('{TOKEN}') x) t where x is not null", lambda p: 0, SHARED + " update eventplanner.event_share_links set expires_at = now() - interval '1 minute';"),
+ ('Share', 'Archived event: link shows nothing', f"select count(*) from (select eventplanner.shared_event('{TOKEN}') x) t where x is not null", lambda p: 0, SHARED + ARCHIVED),
+ ('Share', 'Wrong secret shows nothing', "select count(*) from (select eventplanner.shared_event('test-share-token-wrongwrongwrong') x) t where x is not null", lambda p: 0, SHARED),
+ ('Share', 'Link never includes files', f"select count(*) from jsonb_array_elements(eventplanner.shared_event('{TOKEN}')->'values') v where v->>'kind' = 'files'", lambda p: 0, SHARED + f" insert into eventplanner.event_field_values (event_id, section_id, field_key, kind, value_links) values ('{A}', '{O}', 'docs', 'files', '[{{\"path\": \"x.pdf\"}}]');"),
  ('Copy', 'Copy needs a name and start date', f"do $$ begin perform eventplanner.copy_event('{A}', 'Untitled event', '2028-02-24'); end $$; select 1", lambda p: 'blocked'),
 ]
 
