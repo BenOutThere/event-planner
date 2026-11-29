@@ -87,7 +87,8 @@ function HelpPage() {
               <li>Quick access to the <strong>Event program</strong>, <strong>Master schedule</strong>, <strong>Site information</strong> and <strong>Documents &amp; links</strong>. Missing items say so plainly, e.g. “Master schedule not added”, with an <em>Add</em> button for editors.</li>
               <li><strong>Key contacts</strong> from the contact and team tables, with tap-to-call and email.</li>
               <li><strong>Recent changes</strong>: what changed, when and by whom.</li>
-              <li><strong>Other OTG workspaces</strong>: links to this event's work in other OTG apps (added by people who manage the event).</li>
+              <li><strong>Other OTG workspaces</strong>: links to this event's work in other apps, such as its Asana task board or Oztix ticketing (added by people who manage the event). Each link says what kind of app it opens. Underneath is the event's <strong>shared event ID</strong>, the number every OTG app uses for this event, with a <em>Copy</em> button.</li>
+              <li><strong>Equipment (Asset Manager)</strong> (OTG staff): people who manage the event choose <em>Link a job</em> to connect the event to its Asset Manager job (the closest match by name and date is suggested). The equipment booked for that job is then listed here with its status. It's read-only: equipment is still booked and moved in Asset Manager.</li>
             </ul>
             <p>The Event Overview fields are still a normal section you can open and edit.</p>
           </Section>

@@ -1044,6 +1044,27 @@ export type Database = {
           },
         ]
       }
+      event_asset_links: {
+        Row: {
+          asset_event_id: string
+          event_id: string
+          linked_at: string
+          linked_by: string | null
+        }
+        Insert: {
+          asset_event_id: string
+          event_id: string
+          linked_at?: string
+          linked_by?: string | null
+        }
+        Update: {
+          asset_event_id?: string
+          event_id?: string
+          linked_at?: string
+          linked_by?: string | null
+        }
+        Relationships: []
+      }
       event_finance: {
         Row: {
           budget_source_label: string | null
@@ -1819,6 +1840,15 @@ export type Database = {
         Args: { _user: string }
         Returns: { event_id: string; event_name: string; area_id: string; area_title: string; reason: string; review_due: string | null }[]
       }
+      asset_manager_events: {
+        Args: never
+        Returns: { id: string; name: string; venue: string | null; start_date: string | null; end_date: string | null; status: string; linked_event_id: string | null }[]
+      }
+      event_equipment: {
+        Args: { _event_id: string }
+        Returns: { asset_event_id: string; asset_event_name: string; item_id: string | null; item_name: string | null; inventory_code: string | null; category: string | null; quantity: number | null; status: string | null }[]
+      }
+      event_for_asset_event: { Args: { _asset_event_id: string }; Returns: string }
       my_finance_access: { Args: { _event_id: string }; Returns: string }
       copy_event: {
         Args: { _source: string; _name: string; _start: string; _end?: string; _areas?: string[] }

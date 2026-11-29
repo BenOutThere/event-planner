@@ -57,6 +57,13 @@ REVIEWED = (f"insert into eventplanner.event_area_meta (event_id, area_id, respo
             f" update eventplanner.event_field_values set value_text='open secretword changed' where event_id='{A}' and section_id='{O}';")
 DUE = (f"insert into eventplanner.event_area_meta (event_id, area_id, responsible_user_id, review_due) values ('{A}', '{O}', '{uid('Member')}', current_date - 2), ('{A}', '{S}', '{uid('External, view on A')}', current_date + 1);"
        f" set local role service_role; do $$ begin perform eventplanner.queue_review_reminders(); end $$; reset role;")
+AM = '40000000-0000-0000-0000-000000000001'
+ASSETS = ("insert into assetmanager.categories (id, name, slug, prefix) values ('40000000-0000-0000-0000-0000000000c1', 'Fencing', 'fencing', 'FEN');"
+          f" insert into assetmanager.events (id, name) values ('{AM}', 'Event A bump-in');"
+          " insert into assetmanager.locations (id, name) values ('40000000-0000-0000-0000-0000000000b1', 'Warehouse');"
+          " insert into assetmanager.inventory_items (id, inventory_code, name, category_id, current_location_id, storage_location_id) values ('40000000-0000-0000-0000-0000000000a1', 'FEN-001', 'Crowd barrier', '40000000-0000-0000-0000-0000000000c1', '40000000-0000-0000-0000-0000000000b1', '40000000-0000-0000-0000-0000000000b1');"
+          f" insert into assetmanager.event_items (event_id, item_id, quantity) values ('{AM}', '40000000-0000-0000-0000-0000000000a1', 40);")
+LINKED = ASSETS + f" insert into eventplanner.event_asset_links (event_id, asset_event_id) values ('{A}', '{AM}');"
 FIN_READ_A = STAFF  # staff and managers of A; external stakeholders never
 FIN_EDIT_A = EDIT_A - EXT
 
@@ -161,6 +168,12 @@ CHECKS = [
  ('Notify', "Read someone's weekly digest", f"select count(*) from eventplanner.digest_items('{uid('Member')}')", lambda p: 'blocked', DUE),
  ('Notify', 'Change my email settings', "insert into eventplanner.notification_prefs (user_id, email_weekly) values (auth.uid(), false) returning 1", ALL),
  ('Notify', "Change someone else's email settings", f"insert into eventplanner.notification_prefs (user_id, email_weekly) values ('{uid('Lead')}', false) returning 1", {'Lead'}),
+ ('Apps', 'See Asset Manager jobs to link', "select count(*) from eventplanner.asset_manager_events()", STAFF, ASSETS),
+ ('Apps', 'Link Event A to its Asset Manager job', f"insert into eventplanner.event_asset_links (event_id, asset_event_id) values ('{A}', '{AM}') returning 1", MANAGE_A, ASSETS),
+ ('Apps', 'Remove the Asset Manager link', f"delete from eventplanner.event_asset_links where event_id='{A}' returning 1", MANAGE_A, LINKED),
+ ('Apps', 'See that Event A is linked', f"select count(*) from eventplanner.event_asset_links where event_id='{A}'", READ_A, LINKED),
+ ('Apps', "See Event A's equipment", f"select count(*) from eventplanner.event_equipment('{A}')", STAFF, LINKED),
+ ('Apps', 'Find the event from the Asset Manager job', f"select count(*) from (select eventplanner.event_for_asset_event('{AM}') x) t where x is not null", READ_A, LINKED),
  ('Copy', 'Copy needs a name and start date', f"do $$ begin perform eventplanner.copy_event('{A}', 'Untitled event', '2028-02-24'); end $$; select 1", lambda p: 'blocked'),
 ]
 

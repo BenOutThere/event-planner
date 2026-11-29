@@ -6,8 +6,13 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   ArrowRight, CalendarDays, ExternalLink, FileText, FolderOpen, Info, Link2, ListTodo, Mail, MapPin, Pencil, Phone, Pin, PinOff, Plus,
-  Trash2, User, History as HistoryIcon, LayoutGrid, AlertTriangle,
+  Trash2, User, History as HistoryIcon, LayoutGrid, AlertTriangle, Boxes, Copy, Unlink,
 } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "@/hooks/use-auth";
+import { canReadOps } from "@/lib/operations";
+import { appForUrl, ASSET_MANAGER_URL, equipmentSummary, ITEM_STATUS, suggestAssetJobs, type AssetJob, type EquipmentRow } from "@/lib/app-links";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { toast } from "sonner";
 import { formatAuDate, formatAuRange } from "@/lib/dates";
@@ -290,6 +295,7 @@ export function EventHome() {
       </div>
 
       <WorkspaceLinks />
+      <AssetManagerCard />
 
       {canEdit && (
         <Card title="Readiness (editors)" icon={ListTodo} action={<Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => w.go({ view: "attention" })}>{attention ? `To do (${attention})` : "To do"} <ArrowRight className="size-3.5" /></Button>}>
@@ -336,13 +342,13 @@ function WorkspaceLinks() {
     <Card title="Other OTG workspaces for this event" icon={LayoutGrid}
       action={w.canManage ? <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => { setRows(links.length ? links : [{ label: "", url: "" }]); setOpen(true); }}><Pencil className="size-3.5" /> Edit</Button> : null}>
       {links.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No linked workspaces. Add a link to this event's work in another OTG app (for example a task board or ticketing workspace).</p>
+        <p className="text-sm text-muted-foreground">No linked workspaces. Add a link to this event's work in another app (for example its Asana task board or Oztix ticketing).</p>
       ) : (
         <ul className="flex flex-wrap gap-2">
           {links.map((l, i) => (
             <li key={i}>
               <Button asChild variant="outline" size="sm">
-                <a href={l.url} target="_blank" rel="noopener noreferrer"><Link2 className="size-3.5" /> {l.label || linkHost(l.url)} <ExternalLink className="size-3" /></a>
+                <a href={l.url} target="_blank" rel="noopener noreferrer"><Link2 className="size-3.5" /> {l.label || linkHost(l.url)}{appForUrl(l.url).kind !== "other" && <span className="text-muted-foreground font-normal">· {appForUrl(l.url).label}</span>} <ExternalLink className="size-3" /></a>
               </Button>
             </li>
           ))}
@@ -371,5 +377,114 @@ function WorkspaceLinks() {
         </DialogContent>
       </Dialog>
     </Card>
+  );
+}
+
+/** R24: the shared event ID other OTG apps use to point at this event. */
+function SharedEventId() {
+  const w = useWorkspace();
+  if (w.asStakeholder) return null;
+  return (
+    <p className="mt-3 text-xs text-muted-foreground flex flex-wrap items-center gap-1.5">
+      Shared event ID: <code className="rounded bg-muted px-1 py-0.5 text-[11px] break-all">{w.eventId}</code>
+      <Button size="sm" variant="ghost" className="h-6 px-1.5 text-xs" onClick={() => navigator.clipboard?.writeText(w.eventId).then(() => toast.success("Shared event ID copied"), () => toast.error("Couldn't copy"))}>
+        <Copy className="size-3" /> Copy
+      </Button>
+    </p>
+  );
+}
+
+/** R24: the event's Asset Manager job and the equipment booked for it (read-only). */
+function AssetManagerCard() {
+  const w = useWorkspace();
+  const { roles } = useAuth();
+  const qc = useQueryClient();
+  const staff = canReadOps(roles) && !w.asStakeholder && !w.preview;
+  const [picking, setPicking] = useState(false);
+  const link = useQuery({
+    queryKey: ["asset-link", w.eventId], enabled: staff,
+    queryFn: async () => (await supabase.from("event_asset_links").select("asset_event_id").eq("event_id", w.eventId).maybeSingle()).data,
+  });
+  const equipment = useQuery({
+    queryKey: ["equipment", w.eventId], enabled: staff && !!link.data,
+    queryFn: async () => ((await supabase.rpc("event_equipment", { _event_id: w.eventId })).data ?? []) as EquipmentRow[],
+  });
+  if (!staff || link.isLoading) return null;
+  if (!link.data && !w.canManage) return null;
+  const rows = equipment.data ?? [];
+  const jobName = rows[0]?.asset_event_name;
+  const sum = equipmentSummary(rows);
+  const unlink = async () => {
+    const { error } = await supabase.from("event_asset_links").delete().eq("event_id", w.eventId);
+    if (error) return toast.error("Couldn't remove the link.");
+    qc.invalidateQueries({ queryKey: ["asset-link", w.eventId] });
+  };
+  return (
+    <Card title="Equipment (Asset Manager)" icon={Boxes}
+      action={w.canManage ? (link.data
+        ? <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={unlink}><Unlink className="size-3.5" /> Unlink</Button>
+        : <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setPicking(true)}><Link2 className="size-3.5" /> Link a job</Button>) : null}>
+      {!link.data ? (
+        <p className="text-sm text-muted-foreground">Not linked yet. Link this event to its Asset Manager job to see the equipment booked for it here.</p>
+      ) : (
+        <div className="space-y-2">
+          <p className="text-sm">
+            <a className="font-medium text-primary underline underline-offset-2 inline-flex items-center gap-1" href={`${ASSET_MANAGER_URL}/events/${link.data.asset_event_id}`} target="_blank" rel="noopener noreferrer">{jobName ?? "Open in Asset Manager"} <ExternalLink className="size-3" /></a>
+            {sum.lines > 0 && <span className="text-muted-foreground"> · {sum.units} item{sum.units === 1 ? "" : "s"} on {sum.lines} line{sum.lines === 1 ? "" : "s"}: {Object.entries(sum.byStatus).map(([k, n]) => `${n} ${(ITEM_STATUS[k] ?? k).toLowerCase()}`).join(", ")}</span>}
+          </p>
+          {equipment.isLoading ? <p className="text-sm text-muted-foreground">Loading equipment…</p> : sum.lines === 0 ? (
+            <p className="text-sm text-muted-foreground">No equipment booked for this job yet. Book it in Asset Manager.</p>
+          ) : (
+            <ul className="text-sm divide-y max-h-64 overflow-y-auto">
+              {rows.filter((r) => r.item_id).map((r) => (
+                <li key={r.item_id} className="py-1.5 flex items-center justify-between gap-2">
+                  <span className="min-w-0"><span className="font-medium">{r.item_name}</span> <span className="text-xs text-muted-foreground">{[r.inventory_code, r.category].filter(Boolean).join(" · ")}</span></span>
+                  <span className="text-xs text-muted-foreground tabular-nums shrink-0">{r.quantity} · {ITEM_STATUS[r.status ?? ""] ?? r.status}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="text-xs text-muted-foreground">Equipment is booked and moved in Asset Manager; this list is read-only.</p>
+        </div>
+      )}
+      {picking && <AssetJobPicker onClose={() => setPicking(false)} onLinked={() => { setPicking(false); qc.invalidateQueries({ queryKey: ["asset-link", w.eventId] }); }} />}
+    </Card>
+  );
+}
+
+function AssetJobPicker({ onClose, onLinked }: { onClose: () => void; onLinked: () => void }) {
+  const w = useWorkspace();
+  const jobs = useQuery({ queryKey: ["asset-jobs"], queryFn: async () => ((await supabase.rpc("asset_manager_events")).data ?? []) as AssetJob[] });
+  const options = suggestAssetJobs(jobs.data ?? [], w.event, w.eventId);
+  const [choice, setChoice] = useState<string>("");
+  const picked = choice || options[0]?.id || "";
+  const save = async () => {
+    const { error } = await supabase.from("event_asset_links").upsert({ event_id: w.eventId, asset_event_id: picked }, { onConflict: "event_id" });
+    if (error) return toast.error(/unique|duplicate/i.test(error.message) ? "That job is already linked to another event." : "Couldn't link the job.");
+    onLinked();
+  };
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Link an Asset Manager job</DialogTitle>
+          <DialogDescription>Choose the Asset Manager job for {w.event.name}. The closest match by name and date is first.</DialogDescription>
+        </DialogHeader>
+        {jobs.isLoading ? <p className="text-sm text-muted-foreground">Loading jobs…</p> : options.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No Asset Manager jobs to link. Create the job in Asset Manager first.</p>
+        ) : (
+          <Select value={picked} onValueChange={setChoice}>
+            <SelectTrigger aria-label="Asset Manager job"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {options.map((j) => <SelectItem key={j.id} value={j.id}>{j.name}{j.start_date ? ` · ${formatAuDate(j.start_date)}` : ""}{j.venue ? ` · ${j.venue}` : ""}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        )}
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button disabled={!picked} onClick={save}>Link</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
